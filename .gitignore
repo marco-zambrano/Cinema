@@ -3,3 +3,19 @@ temp_auto_push.bat
 temp_interactive_push.bat
 config.bat
 node_modules
+
+# Entornos virtuales, dependencias y binarios
+venv/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.next/
+*.exe
+
+# Variables de entorno (usa .env.example como plantilla)
+!.env.example
+
+# n8n
+n8n-workflows/

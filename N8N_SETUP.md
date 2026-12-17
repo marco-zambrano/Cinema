@@ -26,10 +26,9 @@ docker-compose logs -f n8n
 
 Una vez iniciado, accede a:
 - **URL**: http://localhost:5678
-- **Usuario**: `admin`
-- **Contraseña**: `admin123`
+- **Usuario / contraseña**: los que definas en `N8N_USER` y `N8N_PASSWORD` (ver `.env.example`)
 
-⚠️ **IMPORTANTE**: Cambia estas credenciales en producción usando las variables de entorno en `docker-compose.yml`.
+⚠️ **IMPORTANTE**: Copia `.env.example` como `.env` y elige credenciales propias antes de levantar n8n. Nunca subas el `.env` al repositorio.
 
 ## 📋 Workflows Requeridos
 
@@ -147,11 +146,7 @@ docker-compose logs -f n8n
 
 ### Cambiar credenciales de n8n
 
-Edita `docker-compose.yml` y modifica:
-```yaml
-- N8N_BASIC_AUTH_USER=tu_usuario
-- N8N_BASIC_AUTH_PASSWORD=tu_contraseña_segura
-```
+Edita `N8N_USER` y `N8N_PASSWORD` en tu archivo `.env`.
 
 Luego reinicia:
 ```bash

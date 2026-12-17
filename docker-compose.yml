@@ -8,8 +8,8 @@ services:
     environment:
       # Variables de entorno básicas
       - N8N_BASIC_AUTH_ACTIVE=true
-      - N8N_BASIC_AUTH_USER=admin
-      - N8N_BASIC_AUTH_PASSWORD=admin123
+      - N8N_BASIC_AUTH_USER=${N8N_USER:?define N8N_USER en .env}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:?define N8N_PASSWORD en .env}
       
       # Configuración del host
       - N8N_HOST=localhost
@@ -24,7 +24,6 @@ services:
       - API_AUTH_URL=http://host.docker.internal:8001/api/v1
       - WEBSOCKET_URL=ws://host.docker.internal:8080/ws
       - GRAPHQL_URL=http://host.docker.internal:3001/graphql
-      - WEBHOOK_URL=https://unthanked-erysipelatous-fae.ngrok-free.dev/workflow/hNmuK5P_rCfxYEVp9Dm_k
       
       # Configuración de ejecución
       - EXECUTIONS_PROCESS=main

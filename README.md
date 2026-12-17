@@ -1,202 +1,114 @@
-## Integrantes:
-Reyes Vinces Jeremy Daniel: Servicio REST
-Delgado Cuadros Jostin Manuel: GRAPHQL
-Marcos Zambrano: Frontend, Websocket
+# CineStream — Plataforma de reservas de cine con microservicios políglotas
 
-## Proyecto autonomo CINE
-Este proyecto está construido en una arquitectura de microservicios con diferentes lenguajes de programación en los cuales se desarrollo un componente importante y diferente que construyen este proyecto.
+Plataforma completa de cine: cartelera, funciones, selección de asientos, reservas y facturación, con un **panel de administración en tiempo real**. Está construida como **microservicios en tres lenguajes** (Python, Go y TypeScript) que se comunican entre sí y con un frontend en Next.js, más un **bus de eventos con n8n** y un **servidor MCP** para que agentes de IA puedan consultar y reservar.
 
-El objetivo del proyecto CINE es ofrecer diferentes peliculas de diferentes generos, poder adquirir un asiento dentro de la sala de cine y ver todas las funciones de esa película.
+Proyecto autónomo universitario desarrollado en equipo.
 
-El rol de administrador cuenta con un panel donde puede ver en tiempo real usuarios activos, funciones, peliculas, etc.
+## Vista previa
 
-## 🆕 Arquitectura de Autenticación
-A partir de esta versión, la autenticación se gestiona a través de un **microservicio independiente** (Auth Service) que centraliza:
-- Gestión de usuarios
-- Generación de tokens JWT (access y refresh)
-- Validación de credenciales
-- Rate limiting en login
-- Blacklist de tokens revocados
+![Inicio de sesión](docs/login.png)
 
-## Lenguajes y Tecnologías utilizadas:
+## Equipo
 
-**Backend:**
-- Python 3.10+, FastAPI, Uvicorn (REST API + Auth Service)
-- Go 1.20+ (WebSocket)
-- NestJS + TypeScript (GraphQL)
+| Integrante | Aporte |
+| --- | --- |
+| Reyes Vinces Jeremy Daniel | Servicio REST |
+| Delgado Cuadros Jostin Manuel | Servicio GraphQL |
+| Marcos Zambrano | Frontend y WebSocket |
 
-**Frontend:**
-- Next.js + React + TypeScript
+## Arquitectura
 
-**Base de Datos:**
-- Supabase (PostgreSQL) - Datos principales
-- Supabase (Auth Service) - Gestión de autenticación
+| Servicio | Tecnología | Puerto | Responsabilidad |
+| --- | --- | --- | --- |
+| `frontend` | Next.js, React, TypeScript | 3000 | Cartelera, selección de asientos, reservas y panel admin |
+| `backend/auth-service` | Python, FastAPI | 8001 | Usuarios, JWT (access y refresh), rate limiting en login y blacklist de tokens |
+| `backend/api-rest` | Python, FastAPI | 8000 | CRUD de películas, salas, funciones, asientos, reservas, facturas, incidencias y usuarios |
+| `backend/graphql-nest` | NestJS, TypeScript | 3001 | Consultas personalizadas (GraphQL) sobre películas, funciones, salas, asientos, reservas y facturas |
+| `backend/websocket-go` | Go | 8080 | Estadísticas del panel admin en tiempo real (cada 5 s) |
+| `backend/mcp-server` | NestJS, TypeScript | — | Servidor MCP con herramientas para agentes de IA |
+| `n8n` | Docker | 5678 | Bus de eventos (pagos, partners, entrada por MCP, tareas programadas) |
+| Base de datos | Supabase (PostgreSQL) | — | Datos principales y autenticación |
 
-**Herramientas:**
-- pnpm (gestor de dependencias frontend)
-- Git
+### Qué ve el administrador en tiempo real
 
-## Pre-requisitos:
-    Python 3.10+
-    Node.js 18+
-    Go 1.20+
-    pnpm
-    Git
+Películas activas, reservas activas, clientes, administradores, funciones futuras y salas disponibles, actualizados por WebSocket con reconexión automática.
 
-## Cómo ejecutar el servicio completo (recomendado)
+### Herramientas del servidor MCP
 
-**Terminal 1 - Auth Service:**
+`buscar-pelicula`, `validar-disponibilidad`, `crear-reserva` y `crear-reporte`. Hay ejemplos de prueba con `curl` en [`backend/mcp-server/MCP_CURL_TESTS.md`](backend/mcp-server/MCP_CURL_TESTS.md).
+
+### Bus de eventos con n8n
+
+Workflows para el manejador de pagos, partners, entrada de comandos por MCP (Telegram/Email) y tareas programadas. Guía en [`N8N_SETUP.md`](N8N_SETUP.md). Las credenciales de n8n se definen en `.env` (`N8N_USER`, `N8N_PASSWORD`).
+
+## Requisitos
+
+Python 3.10+, Node.js 18+, Go 1.20+, pnpm, Docker (para n8n) y un proyecto de Supabase.
+
+## Cómo ejecutarlo
+
+Abre una terminal por servicio. Copia cada `.env.example` como `.env` y completa tus valores (`backend/auth-service`, `backend/websocket-go` y la raíz, para n8n). Los `.env` están en `.gitignore`: nunca los subas al repositorio.
+
 ```bash
+# 1. Auth service  → http://localhost:8001/api/v1/docs
 cd backend/auth-service
-python -m venv venv
-venv/Scripts/activate  # Windows
+python -m venv venv && source venv/bin/activate   # en Windows: venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8001
 ```
-✅ Acceso: http://localhost:8001/api/v1/docs
 
-**Terminal 2 - REST API:**
 ```bash
+# 2. REST API  → http://localhost:8000/api/v1/docs
 cd backend/api-rest
-venv/Scripts/activate
+python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
-✅ Acceso: http://localhost:8000/api/v1/docs
 
-**Terminal 3 - GraphQL:**
 ```bash
+# 3. GraphQL  → http://localhost:3001/graphql
 cd backend/graphql-nest
-npm install  # Si no se ha hecho
+npm install
 npm run start:dev
 ```
-✅ Acceso: http://localhost:3001/graphql
 
-**Terminal 4 - WebSocket:**
 ```bash
+# 4. WebSocket  → ws://localhost:8080/ws
 cd backend/websocket-go
 go run main.go
 ```
-✅ Acceso: ws://localhost:8080/ws
 
-**Terminal 5 - Frontend:**
 ```bash
+# 5. Frontend  → http://localhost:3000
 cd frontend
-pnpm install  # Si no se ha hecho
+pnpm install
 pnpm dev
 ```
-✅ Acceso: http://localhost:3000
 
----
-
-## ⚡ Instrucciones rápidas (versión anterior)
-
-### Cómo ejecutar el Auth Service (NUEVO)
-
-Primero ejecuta el servicio de autenticación:
 ```bash
-cd backend/auth-service
-python -m venv venv
-venv/Scripts/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8001
+# 6. (Opcional) n8n  → http://localhost:5678
+docker compose up -d
 ```
 
-Acceder a: http://localhost:8001/api/v1/docs
+## Endpoints REST principales
 
-### Cómo ejecutar el REST
+Base: `http://localhost:8000/api/v1` (documentación interactiva en `/docs`).
 
-Cuándo esté en ejecución el frontend, entrar en la url que genera y listo.
+| Recurso | Operaciones |
+| --- | --- |
+| `/auth` | `POST /register`, `POST /login`, `POST /login-json` |
+| `/peliculas`, `/salas`, `/funciones`, `/asientos`, `/reservas`, `/facturas`, `/incidencias` | `GET`, `POST`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}` |
+| `/usuarios` | `GET`, `GET /me`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}` (requieren autenticación) |
 
-## Endopoints
+## Estructura
 
-REST: http://localhost:8000/  --Este es el endopoint base, los endopoints de la aplicación son otros, para poder obtener/editar/ingresar/borrar datos de las tablas se usan los siguientes endpoints:
-
-        ---Para Autenticación:---
-        POST   /auth/register
-        POST   /auth/login
-        POST   /auth/login-json
-
-        ---Para la tabla Películas:---
-        GET    /peliculas
-        POST   /peliculas
-        GET    /peliculas/{id}
-        PUT    /peliculas/{id}
-        DELETE /peliculas/{id}
-
-        ---Para la tabla Salas:---
-        GET    /salas
-        POST   /salas
-        GET    /salas/{id}
-        PUT    /salas/{id}
-        DELETE /salas/{id}
-
-       --- Para la tabla Funciones:---
-        GET    /funciones
-        POST   /funciones
-        GET    /funciones/{id}
-        PUT    /funciones/{id}
-        DELETE /funciones/{id}
-
-        ---Para la tabla Asientos:---
-        GET    /asientos
-        POST   /asientos
-        GET    /asientos/{id}
-        PUT    /asientos/{id}
-        DELETE /asientos/{id}
-
-        ---Para la tabla Reservas:---
-        GET    /reservas
-        POST   /reservas
-        GET    /reservas/{id}
-        PUT    /reservas/{id}
-        DELETE /reservas/{id}
-
-        ---Para la tabla Facturas:---
-        GET    /facturas
-        POST   /facturas
-        GET    /facturas/{id}
-        PUT    /facturas/{id}
-        DELETE /facturas/{id}
-
-        ---Para la tabla Incidencias:---
-        GET    /incidencias
-        POST   /incidencias
-        GET    /incidencias/{id}
-        PUT    /incidencias/{id}
-        DELETE /incidencias/{id}
-
-        ---Para la tabla Usuarios (requieren auth):---
-        GET    /usuarios
-        GET    /usuarios/me
-        GET    /usuarios/{id}
-        PUT    /usuarios/{id}
-        DELETE /usuarios/{id}
-
-GRAPHQL: http://localhost:${process.env.PORT ?? 3001}/graphql  --El graphql utilizara variable de entorno de supabase que está en un archivo .env
-
-WEBSOCKET: ws://localhost:8080/ws   --El websocket corre en el peurto 8080 por defecto.
-
-FRONTEND: El frontend está conectado por defecto al websocket
-
-## Arquitectura usada:
-    La arquitectura que se ha usado es de microservicios, por qué está compuesta de diferente servicios dentro de un mismo repositorio. Usamos un servicio para usar REST (Push, Get, Put, Read, Delete), usamos un servicio aparte (Graphql) para obtener consultas personalizadas desde la base de datos, utilizamos frontend para poder visualizar lo que hacemos y utilizamos websocket en un servicio aparte también, para poder unir el REST y el Graphql con el frontend.
-
-    
-
-## Estructura del proyecto:
-cinema-project/
-├── backend/
-│   ├── app/                    # REST API (Python/FastAPI)
-│   │   ├── main.py
-│   │   ├── models.py
-│   │   ├── schemas/
-│   │   ├── routes/
-│   │   └── services/
-│   ├── graphql/                # GraphQL Service (NestJS)
-│   ├── websocket/              # WebSocket Server (Go)
-│   ├── requirements.txt
-│   ├── .env
-│   └── venv/
-├── frontend/                   # Frontend (Next.js/React)
-└── README.md
+```
+backend/
+├── auth-service/     # FastAPI: autenticación JWT
+├── api-rest/         # FastAPI: CRUD
+├── graphql-nest/     # NestJS: GraphQL
+├── websocket-go/     # Go: tiempo real
+└── mcp-server/       # NestJS: herramientas MCP
+frontend/             # Next.js
+docker-compose.yml    # n8n
+```
